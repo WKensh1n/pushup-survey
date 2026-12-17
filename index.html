@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>腕立て判定アンケート</title>
+<meta name="claude:search" content="腕立て伏せの動画を見て、1回としてカウントできるかを7段階で直感的に評価するアンケートページ。上に動画、下に大きさの違う7つの丸が並ぶ白いシンプルな画面で、矢印で次の動画へ進む。研究用の評価実験、主観評価、官能評価。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#1d1f21;--sub:#5f6368;--line:#e3e5e8;--g:#3fae6a;--gl:#dff3e6;--p:#8a5cc6;--pl:#efe6fa;--n:#9aa0a6;--nl:#f1f3f4;--acc:#1d1f21}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:30px;line-height:1.25;margin:8px 0 12px;font-weight:700}
+h2{font-size:22px;line-height:1.3;margin:4px 0 10px;font-weight:700}
+p{margin:8px 0}
+.sub{color:var(--sub);font-size:14px}
+.hide{display:none!important}
+button{font:inherit;cursor:pointer}
+.btn{min-height:48px;padding:10px 22px;border-radius:999px;border:1px solid var(--acc);background:var(--acc);color:#fff;font-weight:500}
+.btn:disabled{background:#c9ccd0;border-color:#c9ccd0;cursor:not-allowed}
+.btn.ghost{background:#fff;color:var(--acc)}
+:focus-visible{outline:3px solid #7aa7ff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.facts{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+.fact{flex:1 1 140px;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.fact b{display:block;font-size:26px;line-height:1.2}
+.steps{padding-left:1.2em;margin:8px 0 16px}
+.steps li{margin:6px 0}
+.demo{margin:18px 0;padding:16px;border:1px solid var(--line);border-radius:16px}
+.consent{display:flex;gap:10px;align-items:flex-start;margin:18px 0;font-size:15px}
+.consent input{width:22px;height:22px;margin-top:3px;flex:none}
+.foot{display:flex;justify-content:flex-end;margin-top:12px}
+</style>
+<section id="s-intro">
+  <h1>この腕立て、1回に数えますか？</h1>
+  <p>腕立て伏せの動画を見て、<b>「これは腕立て1回としてカウントできるか」</b>を、あなたの直感で7段階で答えてください。正解はありません。深く考えず、パッと見た印象で選んでください。</p>
+  <div class="facts">
+    <div class="fact"><span class="sub">動画</span><b id="f-n">11本</b><span class="sub">1本は約10〜25秒</span></div>
+    <div class="fact"><span class="sub">評価</span><b>2回</b><span class="sub">同じ動画を2回評価</span></div>
+    <div class="fact"><span class="sub">所要時間</span><b>約10分</b><span class="sub">音は出ません</span></div>
+  </div>
+  <h2>答え方</h2>
+  <ol class="steps">
+    <li>上に動画が流れます（くり返し再生されます）。</li>
+    <li>下の7つの丸から1つ選びます。<b>左ほど「完璧な腕立て」、右ほど「絶対にカウントできない」</b>、真ん中は「わからない」です。</li>
+    <li>選んだら右矢印 → で次の動画へ進みます。</li>
+    <li><b>1回目（絶対評価）</b>は1本ずつ、その場の直感で。前の動画には戻れません。</li>
+    <li><b>2回目（相対評価）</b>は同じ動画が順番を変えて出てきます。今度は前後の動画と見比べながら、何度でも戻って付け直せます。</li>
+  </ol>
+  <div class="demo" aria-hidden="true">
+    <div class="sub" style="margin-bottom:6px">評価の丸（例）</div>
+    <div id="demo-scale"></div>
+  </div>
+  <p class="sub">回答は研究（卒業研究・ゼミ）のためだけに使い、名前など個人を特定する情報は集めません。途中でやめても構いません（その場合、回答は送信されません）。</p>
+  <label class="consent"><input type="checkbox" id="agree"> 上の内容を読み、回答に協力します</label>
+  <div class="foot"><button class="btn" id="b-start" disabled>はじめる</button></div>
+  <p id="resume" class="sub hide" style="margin-top:14px">前回の途中の回答が残っています。<button class="btn ghost" id="b-resume" style="min-height:40px;padding:4px 16px;margin-left:8px">続きから再開</button></p>
+</section>
+
+<style>
+.q{margin:18px 0}
+.q>div:first-child{font-weight:500;margin-bottom:8px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:44px;cursor:pointer;font-size:15px}
+.opts input{width:18px;height:18px;margin:0}
+.opts label:has(input:checked){border-color:var(--acc);background:#f4f5f6}
+</style>
+<section id="s-profile" class="hide">
+  <h2>はじめに、あなたについて教えてください</h2>
+  <p class="sub">分析で「どんな人がどう判定するか」を比べるために使います。</p>
+  <form id="f-profile"></form>
+  <div class="foot"><button class="btn" id="b-profile" disabled>次へ</button></div>
+</section>
+
+<section id="s-round" class="hide">
+  <div class="sub" id="r-label"></div>
+  <h2 id="r-title"></h2>
+  <p id="r-text"></p>
+  <div class="foot"><button class="btn" id="b-round">開始</button></div>
+</section>
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+.bar{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin-bottom:12px}
+.bar i{display:block;height:100%;background:var(--acc);width:0}
+.video{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:16/9}
+.video video{width:100%;height:100%;display:block;object-fit:contain}
+.scale{display:flex;justify-content:center;align-items:center;gap:clamp(6px,2.2vw,16px);margin:22px 0 6px}
+.dot{border-radius:50%;border:2.5px solid;background:#fff;padding:0;flex:none;transition:background .12s,transform .12s}
+.dot:hover{transform:scale(1.06)}
+.dot.g{border-color:var(--g)}.dot.g.on{background:var(--g)}
+.dot.n{border-color:var(--n)}.dot.n.on{background:var(--n)}
+.dot.p{border-color:var(--p)}.dot.p.on{background:var(--p)}
+.lab{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;font-size:13px;line-height:1.35;margin-top:6px}
+.lab span:nth-child(1){color:#2c7a4b;font-weight:500}
+.lab span:nth-child(2){text-align:center;color:var(--sub)}
+.lab span:nth-child(3){text-align:right;color:#6a3fa6;font-weight:500}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-top:22px;gap:10px}
+.arrow{width:56px;height:56px;border-radius:50%;border:1px solid var(--acc);background:#fff;color:var(--acc);font-size:24px;line-height:1}
+.arrow.next{background:var(--acc);color:#fff}
+.arrow:disabled{border-color:#d5d8db;background:#f3f4f5;color:#b0b4b8;cursor:not-allowed}
+.arrow.gone{visibility:hidden}
+.pager{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.pager button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:12px;color:var(--sub)}
+.pager button.done{background:#eef0f2;color:var(--ink)}
+.pager button.cur{border-color:var(--acc);color:var(--ink);font-weight:700}
+.hint{text-align:center;min-height:1.6em;margin-top:8px}
+</style>
+<section id="s-rate" class="hide">
+  <div class="top"><b id="t-round"></b><span class="sub" id="t-count"></span></div>
+  <div class="bar"><i id="t-bar"></i></div>
+  <div class="video"><video id="vid" muted playsinline autoplay loop preload="auto"></video></div>
+  <div id="scale"></div>
+  <div class="nav">
+    <button class="arrow" id="b-prev" aria-label="前の動画へ">←</button>
+    <div class="pager" id="pager"></div>
+    <button class="arrow next" id="b-next" aria-label="次の動画へ" disabled>→</button>
+  </div>
+  <p class="hint sub" id="hint">あてはまる丸を1つ選んでください</p>
+</section>
+
+<section id="s-send" class="hide">
+  <h2 id="send-title">送信しています…</h2>
+  <p id="send-text" class="sub">画面を閉じずにお待ちください。</p>
+  <div id="fallback" class="hide">
+    <p>自動送信できませんでした。お手数ですが、下のボタンで回答をコピーして、依頼した人にLINEなどで送ってください。</p>
+    <div class="foot" style="justify-content:flex-start;gap:10px;flex-wrap:wrap">
+      <button class="btn" id="b-copy">回答をコピー</button>
+      <button class="btn ghost" id="b-retry">もう一度送信</button>
+      <button class="btn ghost" id="b-dl">ファイルで保存</button>
+    </div>
+    <p id="copy-msg" class="sub"></p>
+    <textarea id="csv" readonly style="width:100%;height:120px;font:12px/1.4 monospace;margin-top:8px"></textarea>
+  </div>
+</section>
+
+<section id="s-done" class="hide">
+  <h1>ご協力ありがとうございました！</h1>
+  <p>回答を受け付けました。このページは閉じて大丈夫です。</p>
+  <p class="sub" id="done-id"></p>
+</section>
+
+</main>
+
+<script>
+{
+/* ================= 設定（ここを変えるだけで調整できます） ================= */
+const CONFIG = {
+  // Google Apps Script の「ウェブアプリURL」。空のままだと送信せず、コピー用の画面になります（お試し用）
+  ENDPOINT: "https://script.google.com/macros/s/AKfycbzMdZdQPWBMrRz5JF1hiXhd8IP1xUG9wRprRv6zqW3jDoZ7JOvALMi9pno-Ga_es2RJ/exec",
+  VERSION: "2026-12-17",
+  VIDEOS: ["v01","v02","v03","v04","v05","v06","v07","v08","v09","v10","v11"],
+  VIDEO_DIR: "videos/",
+  SHUFFLE: true,               // 人ごと・回ごとに順番をランダムにする
+  ROUNDS: [
+    { key: "absolute", name: "1回目：絶対評価", allowBack: false,
+      text: "1本ずつ、その場の直感で評価してください。次へ進むと、前の動画には戻れません。" },
+    { key: "relative", name: "2回目：相対評価", allowBack: true,
+      text: "同じ11本が、順番を変えてもう一度出てきます。今度は前後の動画と見比べながら評価してください。←や番号ボタンで何度でも戻って付け直せます。全部つけ終わったら送信します。" }
+  ],
+  LABELS: ["完璧な腕立て", "わからない", "絶対に腕立てにカウントできない"]
+};
+const PROFILE = [
+  { id: "age", q: "年代", o: ["10代","20代","30代","40代","50代以上"] },
+  { id: "sex", q: "性別", o: ["男性","女性","答えない"] },
+  { id: "sport", q: "運動・スポーツの経験", o: ["今している","過去にしていた","ほとんどない"] },
+  { id: "training", q: "腕立てなどの筋トレをする頻度", o: ["週3回以上","週1〜2回","月に数回","ほとんどしない"] },
+  { id: "sasuke", q: "SASUKE（テレビ番組）を見ますか", o: ["よく見る","たまに見る","ほとんど見ない"] },
+  { id: "judge", q: "腕立ての回数を数える・判定する立場の経験（体力測定の補助、部活の指導、トレーナーなど）", o: ["ある","ない"] }
+];
+/* ======================================================================= */
+
+const $ = id => document.getElementById(id);
+const KEY = "pushup-rating-v1";
+const sizes = [46, 38, 30, 24, 30, 38, 46];
+const tone = i => i < 3 ? "g" : i === 3 ? "n" : "p";
+const now = () => Date.now();
+const rid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)).replace(/-/g,"").slice(0,10);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+let S = null;   // 回答の状態
+function fresh() {
+  return { pid: rid(), started: new Date().toISOString(), profile: {}, round: 0, idx: 0, stage: "intro",
+    rounds: CONFIG.ROUNDS.map((r, k) => ({ key: r.key, items: (CONFIG.SHUFFLE ? shuffle(CONFIG.VIDEOS) : CONFIG.VIDEOS).map((v, i) => ({
+      video_id: v, order: i + 1, rating: null, first_rating: null, changes: 0, rt_ms: null, dwell_ms: 0, loops: 0, visits: 0 })) })),
+    sent: false };
+}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const show = id => { for (const s of document.querySelectorAll("main>section")) s.classList.toggle("hide", s.id !== id); window.scrollTo(0, 0); };
+
+function scaleHTML(sel, interactive) {
+  return `<div class="scale">${sizes.map((d, i) => `<button type="button" class="dot ${tone(i)}${sel === i + 1 ? " on" : ""}" style="width:${d}px;height:${d}px" data-v="${i + 1}" aria-label="${i + 1}：${i === 0 ? CONFIG.LABELS[0] : i === 3 ? CONFIG.LABELS[1] : i === 6 ? CONFIG.LABELS[2] : (i < 3 ? "カウントできる寄り" : "カウントできない寄り")}"${interactive ? "" : " tabindex=-1"}></button>`).join("")}</div>
+  <div class="lab"><span>${CONFIG.LABELS[0]}</span><span>${CONFIG.LABELS[1]}</span><span>${CONFIG.LABELS[2]}</span></div>`;
+}
+
+/* ---------- はじめの画面 ---------- */
+$("f-n").textContent = CONFIG.VIDEOS.length + "本";
+$("demo-scale").innerHTML = scaleHTML(null, false);
+$("agree").addEventListener("change", e => $("b-start").disabled = !e.target.checked);
+$("b-start").onclick = () => { S = fresh(); S.stage = "profile"; save(); go(); };
+try { const old = JSON.parse(localStorage.getItem(KEY) || "null"); if (old && !old.sent && old.stage !== "intro") { $("resume").classList.remove("hide"); $("b-resume").onclick = () => { S = old; go(); }; } } catch (e) {}
+
+/* ---------- 参加者情報 ---------- */
+$("f-profile").innerHTML = PROFILE.map(p => `<div class="q"><div>${p.q}</div><div class="opts">${p.o.map(o => `<label><input type="radio" name="${p.id}" value="${o}">${o}</label>`).join("")}</div></div>`).join("");
+$("f-profile").addEventListener("change", () => {
+  const fd = new FormData($("f-profile"));
+  PROFILE.forEach(p => S.profile[p.id] = fd.get(p.id) || "");
+  $("b-profile").disabled = PROFILE.some(p => !S.profile[p.id]); save();
+});
+$("f-profile").addEventListener("submit", e => e.preventDefault());
+$("b-profile").onclick = () => { S.stage = "round"; S.round = 0; save(); go(); };
+
+/* ---------- 回の説明 ---------- */
+$("b-round").onclick = () => { S.stage = "rate"; S.idx = 0; save(); go(); };
+
+/* ---------- 評価画面 ---------- */
+const vid = $("vid");
+let shownAt = 0, lastT = 0;
+function item() { return S.rounds[S.round].items[S.idx]; }
+function leaveItem() { if (shownAt) { item().dwell_ms += now() - shownAt; shownAt = 0; } }
+function renderRate(enter) {
+  const R = CONFIG.ROUNDS[S.round], items = S.rounds[S.round].items, it = item(), n = items.length;
+  $("t-round").textContent = R.name;
+  $("t-count").textContent = `${S.idx + 1} / ${n}`;
+  $("t-bar").style.width = `${(items.filter(x => x.rating).length / n) * 100}%`;
+  const src = CONFIG.VIDEO_DIR + it.video_id + ".mp4";
+  if (!vid.src.endsWith(src)) { vid.src = src; lastT = 0; vid.play().catch(() => {}); }
+  if (enter) it.visits++; shownAt = now();
+  $("scale").innerHTML = scaleHTML(it.rating, true);
+  $("b-prev").classList.toggle("gone", !R.allowBack);
+  $("b-prev").disabled = !R.allowBack || S.idx === 0;
+  const last = S.idx === n - 1;
+  $("b-next").disabled = !it.rating || (last && R.allowBack && items.some(x => !x.rating));
+  $("b-next").textContent = last ? "✓" : "→";
+  $("b-next").setAttribute("aria-label", last ? (S.round === CONFIG.ROUNDS.length - 1 ? "送信する" : "この回を終える") : "次の動画へ");
+  $("pager").innerHTML = R.allowBack ? items.map((x, i) => `<button type="button" data-i="${i}" class="${x.rating ? "done" : ""}${i === S.idx ? " cur" : ""}" aria-label="${i + 1}本目へ">${i + 1}</button>`).join("") : "";
+  $("hint").textContent = it.rating ? (last ? (S.round === CONFIG.ROUNDS.length - 1 ? "✓ を押すと送信します" : "✓ を押すと1回目が終わります") : "→ で次の動画へ")
+    : "あてはまる丸を1つ選んでください";
+  if (last && R.allowBack && it.rating && items.some(x => !x.rating)) $("hint").textContent = "まだ評価していない動画があります（番号ボタンで移動できます）";
+  save();
+}
+vid.addEventListener("timeupdate", () => { if (vid.currentTime + 0.3 < lastT && S && S.stage === "rate") item().loops++; lastT = vid.currentTime; });
+$("scale").addEventListener("click", e => {
+  const b = e.target.closest(".dot"); if (!b) return;
+  const v = +b.dataset.v, it = item();
+  if (it.rating === null) { it.first_rating = v; it.rt_ms = now() - shownAt + it.dwell_ms; }
+  else if (it.rating !== v) it.changes++;
+  it.rating = v; leaveItem(); renderRate();
+});
+function move(to) { leaveItem(); S.idx = to; renderRate(true); }
+$("b-prev").onclick = () => { if (S.idx > 0) move(S.idx - 1); };
+$("pager").addEventListener("click", e => { const b = e.target.closest("button[data-i]"); if (b) move(+b.dataset.i); });
+$("b-next").onclick = () => {
+  const items = S.rounds[S.round].items;
+  if (S.idx < items.length - 1) return move(S.idx + 1);
+  leaveItem();
+  if (S.round < CONFIG.ROUNDS.length - 1) { S.round++; S.idx = 0; S.stage = "round"; save(); go(); }
+  else { S.stage = "send"; S.finished = new Date().toISOString(); save(); go(); }
+};
+document.addEventListener("keydown", e => {
+  if (!S || S.stage !== "rate" || e.target.closest("input,textarea")) return;
+  if (e.key >= "1" && e.key <= "7") { const b = document.querySelector(`#scale .dot[data-v="${e.key}"]`); b && b.click(); }
+  else if (e.key === "ArrowRight" && !$("b-next").disabled) $("b-next").click();
+  else if (e.key === "ArrowLeft" && !$("b-prev").disabled && !$("b-prev").classList.contains("gone")) $("b-prev").click();
+});
+
+/* ---------- 送信 ---------- */
+const COLS = ["participant_id","submitted_at","started_at","finished_at","round","round_mode","allow_back","order_index","video_id","rating","first_rating","n_changes","rt_ms","dwell_ms","loops","visits",
+  ...PROFILE.map(p => p.id),"device","screen_w","version"];
+function rows() {
+  const t = new Date().toISOString(), dev = matchMedia("(pointer:coarse)").matches ? "mobile" : "desktop";
+  return S.rounds.flatMap((r, k) => r.items.map(it => ({
+    participant_id: S.pid, submitted_at: t, started_at: S.started, finished_at: S.finished || "",
+    round: k + 1, round_mode: r.key, allow_back: CONFIG.ROUNDS[k].allowBack, order_index: it.order, video_id: it.video_id,
+    rating: it.rating, first_rating: it.first_rating, n_changes: it.changes, rt_ms: it.rt_ms, dwell_ms: it.dwell_ms, loops: it.loops, visits: it.visits,
+    ...S.profile, device: dev, screen_w: screen.width, version: CONFIG.VERSION })));
+}
+const toCSV = rs => "\ufeff" + [COLS.join(","), ...rs.map(r => COLS.map(c => { const v = r[c] ?? ""; return /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v; }).join(","))].join("\n");
+async function send() {
+  const rs = rows(); $("csv").value = toCSV(rs);
+  $("send-title").textContent = "送信しています…"; $("send-text").textContent = "画面を閉じずにお待ちください。"; $("fallback").classList.add("hide");
+  if (!CONFIG.ENDPOINT) return fail("（お試し版：送信先が設定されていません）");
+  try {
+    const res = await fetch(CONFIG.ENDPOINT, { method: "POST", body: JSON.stringify({ columns: COLS, rows: rs }) });
+    const j = await res.json(); if (!j.ok) throw new Error(j.error || "error");
+    S.sent = true; save(); $("done-id").textContent = "回答ID：" + S.pid; show("s-done");
+  } catch (e) { fail(""); }
+}
+function fail(note) { $("send-title").textContent = "送信できませんでした"; $("send-text").textContent = note; $("fallback").classList.remove("hide"); }
+$("b-retry").onclick = send;
+$("b-copy").onclick = async () => { try { await navigator.clipboard.writeText($("csv").value); $("copy-msg").textContent = "コピーしました。LINEやメールに貼り付けて送ってください。"; } catch (e) { $("csv").select(); $("copy-msg").textContent = "下の枠の中を長押し（または Ctrl+C）でコピーしてください。"; } };
+$("b-dl").onclick = () => { try { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([$("csv").value], { type: "text/csv" })); a.download = `pushup_${S.pid}.csv`; a.click(); } catch (e) {} };
+
+/* ---------- 画面の切り替え ---------- */
+function go() {
+  if (S.stage === "profile") { show("s-profile"); for (const p of PROFILE) { const r = document.querySelector(`input[name="${p.id}"][value="${S.profile[p.id]}"]`); if (r) r.checked = true; } $("b-profile").disabled = PROFILE.some(p => !S.profile[p.id]); }
+  else if (S.stage === "round") { const R = CONFIG.ROUNDS[S.round]; $("r-label").textContent = `${S.round + 1} / ${CONFIG.ROUNDS.length}`; $("r-title").textContent = R.name; $("r-text").textContent = R.text; show("s-round"); vid.pause(); }
+  else if (S.stage === "rate") { show("s-rate"); renderRate(true); }
+  else if (S.stage === "send") { show("s-send"); vid.pause(); send(); }
+}
+addEventListener("beforeunload", e => { if (S && !S.sent && (S.stage === "rate" || S.stage === "round")) { e.preventDefault(); e.returnValue = ""; } });
+}
+</script>
+</body>
+</html>
