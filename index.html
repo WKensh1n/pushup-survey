@@ -52,7 +52,7 @@ button{font:inherit;cursor:pointer}
     <li>上に動画が流れます（くり返し再生されます）。</li>
     <li>下の7つの丸から1つ選びます。<b>左ほど「完璧な腕立て」、右ほど「絶対にカウントできない」</b>、真ん中は「どちらでもない」です。それぞれの丸の下に目安の言葉があります。</li>
     <li>選んだら右矢印 → で次の動画へ進みます。</li>
-    <li><b>1回目（絶対評価）</b>は1本ずつ、その場の直感で。前の動画には戻れません。</li>
+    <li><b>1回目（絶対評価）</b>は、最初に<b>基準となる腕立て</b>を1本見てから始めます。1本ずつ、その場の直感で。前の動画には戻れません。</li>
     <li><b>2回目（相対評価）</b>は同じ動画が順番を変えて出てきます。今度は前後の動画と見比べながら、何度でも戻って付け直せます。</li>
   </ol>
   <div class="demo" aria-hidden="true">
@@ -84,6 +84,10 @@ button{font:inherit;cursor:pointer}
   <div class="sub" id="r-label"></div>
   <h2 id="r-title"></h2>
   <p id="r-text"></p>
+  <div id="anchor" class="hide">
+    <p style="margin-top:14px"><b>まず、基準となる腕立てを見てください。</b><br><span class="sub">この動画は評価しません。このあとの動画は、これを基準にして評価してください。</span></p>
+    <div class="video"><video id="anchor-vid" muted playsinline loop preload="auto"></video></div>
+  </div>
   <div class="foot"><button class="btn" id="b-round">開始</button></div>
 </section>
 
@@ -158,7 +162,8 @@ button{font:inherit;cursor:pointer}
 const CONFIG = {
   // Google Apps Script の「ウェブアプリURL」。空のままだと送信せず、コピー用の画面になります（お試し用）
   ENDPOINT: "https://script.google.com/macros/s/AKfycbzMdZdQPWBMrRz5JF1hiXhd8IP1xUG9wRprRv6zqW3jDoZ7JOvALMi9pno-Ga_es2RJ/exec",
-  VERSION: "2026-12-27",
+  VERSION: "2026-12-27b",
+  ANCHOR: "v07",               // 1回目の前に見せる「基準の腕立て」の動画（空にすると見せない）
   VIDEOS: ["v01","v02","v03","v04","v05","v06","v07","v08","v09","v10","v11"],
   VIDEO_DIR: "videos/",
   SHUFFLE: true,               // 人ごと・回ごとに順番をランダムにする
@@ -173,11 +178,12 @@ const CONFIG = {
   SHORT: ["完璧な\n腕立て", "カウント\nできる", "ギリギリ\nできる", "どちら\nでもない", "ギリギリ\nできない", "カウント\nできない", "絶対に\nできない"]
 };
 const PROFILE = [
-  { id: "age", q: "年代", o: ["10代","20代","30代","40代","50代以上"] },
+  { id: "age", q: "年齢", o: ["14歳以下","15〜19歳","20〜24歳","25〜29歳","30〜34歳","35〜39歳","40〜44歳","45〜49歳","50歳以上"] },
   { id: "sex", q: "性別", o: ["男性","女性","答えない"] },
-  { id: "sport", q: "運動・スポーツの経験", o: ["今している","過去にしていた","ほとんどない"] },
+  { id: "club", q: "運動部の経験（中学・高校・大学の部活動）", o: ["今、運動部に入っている","過去に運動部に入っていた","運動部に入ったことはない"] },
   { id: "training", q: "腕立てなどの筋トレをする頻度", o: ["週3回以上","週1〜2回","月に数回","ほとんどしない"] },
   { id: "sasuke", q: "SASUKE（テレビ番組）を見ますか", o: ["よく見る","たまに見る","ほとんど見ない"] },
+  { id: "sasuke_entry", q: "SASUKEへの出場経験", o: ["本戦に出たことがある","予選会・トライアウトに出たことがある","出たことはない"] },
   { id: "judge", q: "腕立ての回数を数える・判定する立場の経験（体力測定の補助、部活の指導、トレーナーなど）", o: ["ある","ない"] }
 ];
 /* ======================================================================= */
@@ -222,7 +228,7 @@ $("f-profile").addEventListener("submit", e => e.preventDefault());
 $("b-profile").onclick = () => { S.stage = "round"; S.round = 0; save(); go(); };
 
 /* ---------- 回の説明 ---------- */
-$("b-round").onclick = () => { S.stage = "rate"; S.idx = 0; save(); go(); };
+$("b-round").onclick = () => { $("anchor-vid").pause(); S.stage = "rate"; S.idx = 0; save(); go(); };
 
 /* ---------- 評価画面 ---------- */
 const vid = $("vid");
@@ -277,14 +283,14 @@ document.addEventListener("keydown", e => {
 
 /* ---------- 送信 ---------- */
 const COLS = ["participant_id","submitted_at","started_at","finished_at","round","round_mode","allow_back","order_index","video_id","rating","first_rating","n_changes","rt_ms","dwell_ms","loops","visits",
-  ...PROFILE.map(p => p.id),"device","screen_w","version"];
+  ...PROFILE.map(p => p.id),"anchor_video","device","screen_w","version"];
 function rows() {
   const t = new Date().toISOString(), dev = matchMedia("(pointer:coarse)").matches ? "mobile" : "desktop";
   return S.rounds.flatMap((r, k) => r.items.map(it => ({
     participant_id: S.pid, submitted_at: t, started_at: S.started, finished_at: S.finished || "",
     round: k + 1, round_mode: r.key, allow_back: CONFIG.ROUNDS[k].allowBack, order_index: it.order, video_id: it.video_id,
     rating: it.rating, first_rating: it.first_rating, n_changes: it.changes, rt_ms: it.rt_ms, dwell_ms: it.dwell_ms, loops: it.loops, visits: it.visits,
-    ...S.profile, device: dev, screen_w: screen.width, version: CONFIG.VERSION })));
+    ...S.profile, anchor_video: CONFIG.ANCHOR || "", device: dev, screen_w: screen.width, version: CONFIG.VERSION })));
 }
 const toCSV = rs => "\ufeff" + [COLS.join(","), ...rs.map(r => COLS.map(c => { const v = r[c] ?? ""; return /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v; }).join(","))].join("\n");
 async function send() {
@@ -305,7 +311,10 @@ $("b-dl").onclick = () => { try { const a = document.createElement("a"); a.href 
 /* ---------- 画面の切り替え ---------- */
 function go() {
   if (S.stage === "profile") { show("s-profile"); for (const p of PROFILE) { const r = document.querySelector(`input[name="${p.id}"][value="${S.profile[p.id]}"]`); if (r) r.checked = true; } $("b-profile").disabled = PROFILE.some(p => !S.profile[p.id]); }
-  else if (S.stage === "round") { const R = CONFIG.ROUNDS[S.round]; $("r-label").textContent = `${S.round + 1} / ${CONFIG.ROUNDS.length}`; $("r-title").textContent = R.name; $("r-text").textContent = R.text; show("s-round"); vid.pause(); }
+  else if (S.stage === "round") { const R = CONFIG.ROUNDS[S.round]; $("r-label").textContent = `${S.round + 1} / ${CONFIG.ROUNDS.length}`; $("r-title").textContent = R.name; $("r-text").textContent = R.text; show("s-round"); vid.pause();
+    const showA = S.round === 0 && !!CONFIG.ANCHOR, av = $("anchor-vid");
+    $("anchor").classList.toggle("hide", !showA);
+    if (showA) { if (!av.src.endsWith(CONFIG.ANCHOR + ".mp4")) av.src = CONFIG.VIDEO_DIR + CONFIG.ANCHOR + ".mp4"; av.play().catch(() => {}); } else av.pause(); }
   else if (S.stage === "rate") { show("s-rate"); renderRate(true); }
   else if (S.stage === "send") { show("s-send"); vid.pause(); send(); }
 }
